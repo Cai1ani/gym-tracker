@@ -1,5 +1,21 @@
-node_modules/
+# Secrets — never commit
 .env
 .env.*
-.DS_Store
+.dev.vars
+*.secret
+Shared/Secrets.swift
+scriptable/config.local.js
+
+# Xcode
+xcuserdata/
+DerivedData/
+build/
+*.xcuserstate
+
+# Node / Cloudflare
+node_modules/
 dist/
+.wrangler/
+
+# macOS
+.DS_Store
