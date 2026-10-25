@@ -1,0 +1,27 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "gym-tracker",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-10-01",
+
+  // The website (public/) is served from the same Worker, so the page and the
+  // API share one origin and no CORS is needed.
+  "assets": {
+    "directory": "./public",
+    "not_found_handling": "none"
+  },
+
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "gym-tracker",
+      // Paste the database_id printed by `npx wrangler d1 create gym-tracker`.
+      "database_id": "REPLACE_WITH_YOUR_DATABASE_ID",
+      "migrations_dir": "migrations"
+    }
+  ]
+
+  // API_TOKEN is a secret, never stored here:
+  //   production: npx wrangler secret put API_TOKEN
+  //   local dev:  put API_TOKEN=... in .dev.vars (gitignored)
+}

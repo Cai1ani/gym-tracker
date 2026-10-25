@@ -68,10 +68,10 @@ Swift 端：
 | --- | --- | --- |
 | claude.ai 網站（英文版） | 完成 | https://claude.ai/artifact/7J421q8Rc3F4qbiRRDBZEc ，資料庫有 1 筆：2026-10-24 Pull。之後會被 Cloudflare 版取代 |
 | SwiftUI app + widget（iCloud 版） | 部分完成 | 程式碼完成。iPhone Simulator（iPhone 14, iOS 26.5）和 macOS 都 **BUILD SUCCEEDED**，0 warning（Mac 是用 `CODE_SIGNING_ALLOWED=NO` 編的）。**還沒實際在 Simulator 執行過**，widget 也還沒測 |
-| Cloudflare Worker + D1 | 還沒開始 | |
-| Cloudflare 上的網站 | 還沒開始 | 以 `web/claude-artifact-version.html` 的設計為基礎，把 `claude.use("db")` 換成 `fetch('/api/...')` |
+| Cloudflare Worker + D1 | 完成（未部署） | `server/`，`wrangler dev` 本地測過 API（auth、LWW、tombstone、輸入驗證）。部署要使用者在 Mac 上做 |
+| Cloudflare 上的網站 | 完成（未部署） | `server/public/index.html`，iPhone 寬度、深淺色都用 Playwright 測過 |
 | App / widget 改用 Cloudflare 同步 | 還沒開始 | 見上面的 Swift 端設計 |
-| Scriptable iPhone widget | 還沒開始 | |
+| Scriptable iPhone widget | 完成（未在 iPhone 上測） | `scriptable/GymTracker.js` |
 
 ### 這次對話建立 / 修改的檔案
 

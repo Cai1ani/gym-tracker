@@ -1,17 +1,80 @@
 # Gym Tracker (iPhone + Mac)
 
-A SwiftUI app for marking gym days as **Leg**, **Push** or **Pull**, with a home-screen / desktop widget that can log today in one tap. Your log syncs between iPhone and Mac through your own iCloud account.
+Mark gym days as **Leg**, **Push** or **Pull**. Everything is free: one shared log lives in your own Cloudflare account (Workers + D1, free plan), and the website, the iPhone widget and the Mac app all read and write it.
 
 ## What's in here
 
 | Folder | What it is |
 | --- | --- |
-| `GymTracker/` | The app: calendar, stats, dropdown to log a day |
-| `GymTrackerWidget/` | The widget (small, medium, large) with Leg / Push / Pull buttons |
-| `Shared/` | Code used by both: the data model, iCloud store, colors, the "log today" action |
+| `server/` | Cloudflare Worker: the website at `/` and the sync API at `/api/...`, backed by a D1 database |
+| `scriptable/` | iPhone home-screen widget for the free Scriptable app |
+| `GymTracker/` | The SwiftUI app: calendar, stats, dropdown to log a day |
+| `GymTrackerWidget/` | The app's widget (small, medium, large) with Leg / Push / Pull buttons |
+| `Shared/` | Code used by both: the data model, store, colors, the "log today" action |
 | `GymTracker.xcodeproj` | Open this in Xcode |
 
-The one workout already logged on the website (Pull, Oct 24 2026) is imported automatically the first time the app opens.
+> **Status:** the website, API and Scriptable widget use Cloudflare. The SwiftUI app still uses iCloud and will be switched to the Cloudflare API next (see `HANDOFF.md`).
+
+## A. Test on your Mac first (optional, no Cloudflare needed)
+
+In Terminal:
+
+```bash
+cd ~/Desktop/Fun_Project/server
+npm install
+cp .dev.vars.example .dev.vars     # throwaway token: local-dev-token
+npm run db:migrate:local           # type y if asked
+npm run dev
+```
+
+Open <http://localhost:8787>, paste `local-dev-token`, and you should see Pull on Oct 24. Press **Control + C** in Terminal to stop.
+
+If `npm` is not found, install Node.js (LTS) from <https://nodejs.org> first.
+
+## B. Put it online (Cloudflare, free)
+
+Run each line in Terminal, from `~/Desktop/Fun_Project/server`:
+
+1. Log in (a browser window opens; click **Allow**). Use the Cloudflare account you already have, or make one at <https://dash.cloudflare.com/sign-up>.
+   ```bash
+   npx wrangler login
+   ```
+2. Create the database:
+   ```bash
+   npx wrangler d1 create gym-tracker
+   ```
+   Copy the `database_id` it prints into `server/wrangler.jsonc` in place of `REPLACE_WITH_YOUR_DATABASE_ID`, and save. (The id isn't secret; it's fine to commit.)
+3. Create the table and add the Oct 24 workout:
+   ```bash
+   npx wrangler d1 migrations apply gym-tracker --remote
+   ```
+4. Make your token and save it in your password manager:
+   ```bash
+   openssl rand -hex 32
+   ```
+   Then store it in Cloudflare (paste it when asked):
+   ```bash
+   npx wrangler secret put API_TOKEN
+   ```
+5. Deploy:
+   ```bash
+   npx wrangler deploy
+   ```
+   It prints your address, like `https://gym-tracker.<your-name>.workers.dev`. Open it, paste the token once, and log away. On iPhone, Safari → **Share** → **Add to Home Screen** gives it an app icon.
+
+Run `npx wrangler deploy` again whenever the website or API changes. API details are in `server/README.md`.
+
+## C. iPhone widget (Scriptable, free)
+
+1. Install **Scriptable** from the App Store.
+2. In Scriptable tap **+**, name it `GymTracker`, and paste in everything from `scriptable/GymTracker.js`.
+3. Set `SITE_URL` and `API_TOKEN` at the top of the script to your address and token. Do this only on the phone; never commit the real token.
+4. Tap ▶︎ to preview.
+5. Home screen: long-press → **Edit** → **+** → **Scriptable** → pick a size → **Add Widget**. Long-press it → **Edit Widget** → Script: `GymTracker`. Tapping the widget opens the website.
+
+## D. SwiftUI app (Xcode)
+
+The steps below are for the current iCloud version of the app.
 
 ## 1. Install Xcode
 

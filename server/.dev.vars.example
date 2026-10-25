@@ -1,0 +1,2 @@
+# Copy to .dev.vars for `npm run dev`. Use a throwaway token here, not the real one.
+API_TOKEN=local-dev-token
