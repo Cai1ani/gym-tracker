@@ -5,7 +5,7 @@
 //
 //   GET /api/workouts?since=<ms>   rows changed after `since` (all rows if omitted),
 //                                  tombstones included as type: null
-//   PUT /api/workouts/:day         body { type: "leg"|"push"|"pull"|null, updatedAt?: ms }
+//   PUT /api/workouts/:day         body { type: "push"|"pull"|"leg"|"upper"|"lower"|null, updatedAt?: ms }
 //                                  last-write-wins on updatedAt
 //
 // Every /api request needs `Authorization: Bearer <API_TOKEN>`.
@@ -15,8 +15,9 @@ export interface Env {
   API_TOKEN: string;
 }
 
-type WorkoutType = "leg" | "push" | "pull";
-const TYPES: readonly string[] = ["leg", "push", "pull"];
+type WorkoutType = "push" | "pull" | "leg" | "upper" | "lower";
+// Adding a type? Also add a migration that updates the CHECK on workouts.type.
+const TYPES: readonly string[] = ["push", "pull", "leg", "upper", "lower"];
 
 interface Row {
   day: string;

@@ -62,6 +62,14 @@ Swift 端：
 - `WorkoutStore.makeContainer` 拿掉 `.private(...)` CloudKit 設定
 - `WorkoutStore.importWebsiteLogOnce` 可以刪掉，改由 D1 種子資料提供
 
+### 2026-10-26 更新的決定
+
+- 已上線：`https://gym-tracker.tcjyn0128.workers.dev`（使用者可能會改 workers.dev subdomain）。
+- 種類改成 Push / Pull / Leg / Upper / Lower。拿掉 Up next 輪替，改顯示 Today + Last session（今天以前最近一次）。
+- 顏色用使用者給的色票（Rose Gold / Rackley / Puce Red / Light Red / Champagne），格子塗滿，字用同色系深淺；空的日子維持黑白。深色模式先不管。
+- Scriptable widget：點擊執行腳本，跳出記錄選單；refresh hint 15 分鐘。
+- Mac：先不做。候選方案是 Übersicht 桌面 widget（每分鐘更新、可按），加上 macOS 內建的「iPhone widget 放 Mac 桌面」。Swift App 暫時保留不動，之後可能刪掉。
+
 ## 3. 目前進度
 
 | 部分 | 狀態 | 說明 |
