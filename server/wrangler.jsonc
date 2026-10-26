@@ -15,8 +15,9 @@
     {
       "binding": "DB",
       "database_name": "gym-tracker",
-      // Paste the database_id printed by `npx wrangler d1 create gym-tracker`.
-      "database_id": "REPLACE_WITH_YOUR_DATABASE_ID",
+      // From `npx wrangler d1 create gym-tracker`. Not a secret. If you deploy
+      // your own copy, replace it with the id printed for your database.
+      "database_id": "f0fbe1a0-bb40-47d8-bfd6-ac28ab3e8d60",
       "migrations_dir": "migrations"
     }
   ]

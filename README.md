@@ -1,6 +1,6 @@
 # Gym Tracker (iPhone + Mac)
 
-Mark gym days as **Leg**, **Push** or **Pull**. Everything is free: one shared log lives in your own Cloudflare account (Workers + D1, free plan), and the website, the iPhone widget and the Mac app all read and write it.
+Mark gym days as **Push**, **Pull**, **Leg**, **Upper** or **Lower**. Everything is free: one shared log lives in your own Cloudflare account (Workers + D1, free plan), and the website, the iPhone widget and the Mac app all read and write it.
 
 ## What's in here
 
@@ -43,8 +43,8 @@ Run each line in Terminal, from `~/Desktop/Fun_Project/server`:
    ```bash
    npx wrangler d1 create gym-tracker
    ```
-   Copy the `database_id` it prints into `server/wrangler.jsonc` in place of `REPLACE_WITH_YOUR_DATABASE_ID`, and save. (The id isn't secret; it's fine to commit.)
-3. Create the table and add the Oct 24 workout:
+   Copy the `database_id` it prints into `server/wrangler.jsonc` (replacing the id that's there), and save. If Wrangler offers to add the binding for you, say **no**: the binding must stay named `DB`. (The id isn't secret; it's fine to commit.)
+3. Create the tables and add the Oct 24 workout:
    ```bash
    npx wrangler d1 migrations apply gym-tracker --remote
    ```
@@ -62,15 +62,30 @@ Run each line in Terminal, from `~/Desktop/Fun_Project/server`:
    ```
    It prints your address, like `https://gym-tracker.<your-name>.workers.dev`. Open it, paste the token once, and log away. On iPhone, Safari → **Share** → **Add to Home Screen** gives it an app icon.
 
-Run `npx wrangler deploy` again whenever the website or API changes. API details are in `server/README.md`.
+API details are in `server/README.md`.
+
+### Updating after a change
+
+After pulling new changes from GitHub, in `~/Desktop/Fun_Project/server`:
+
+```bash
+npx wrangler d1 migrations apply gym-tracker --remote   # only does something if there's a new migration
+npx wrangler deploy
+```
+
+If `scriptable/GymTracker.js` changed, paste the new version into Scriptable again and fill in `SITE_URL` and `API_TOKEN` again.
 
 ## C. iPhone widget (Scriptable, free)
+
+The widget shows today's workout, your last session and how many times you went this month. Tapping it opens a menu to log today (Push / Pull / Leg / Upper / Lower), remove today's entry, or open the website.
 
 1. Install **Scriptable** from the App Store.
 2. In Scriptable tap **+**, name it `GymTracker`, and paste in everything from `scriptable/GymTracker.js`.
 3. Set `SITE_URL` and `API_TOKEN` at the top of the script to your address and token. Do this only on the phone; never commit the real token.
-4. Tap ▶︎ to preview.
-5. Home screen: long-press → **Edit** → **+** → **Scriptable** → pick a size → **Add Widget**. Long-press it → **Edit Widget** → Script: `GymTracker`. Tapping the widget opens the website.
+4. Tap ▶︎: the menu appears. Pick **Preview widget** to see it.
+5. Home screen: long-press → **Edit** → **+** → **Scriptable** → pick a size → **Add Widget**. Long-press it → **Edit Widget** → Script: `GymTracker`, **When Interacting: Run Script**.
+
+iOS decides when widgets refresh. The script asks for every 15 minutes, but after logging it can take a while for the widget to catch up; the website is always current.
 
 ## D. SwiftUI app (Xcode)
 
