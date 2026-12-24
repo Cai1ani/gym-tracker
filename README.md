@@ -1,6 +1,6 @@
 # Gym Tracker (iPhone + Mac)
 
-Mark gym days as **Push**, **Pull**, **Leg**, **Upper** or **Lower**. Everything is free: one shared log lives in your own Cloudflare account (Workers + D1, free plan), and the website, the iPhone widget and the Mac app all read and write it.
+Mark gym days as **Push**, **Pull**, **Leg**, **Upper** or **Lower**, and log your body weight whenever you weigh yourself (the website shows it as a chart). Everything is free: one shared log lives in your own Cloudflare account (Workers + D1, free plan), and the website, the iPhone widget and the Mac app all read and write it.
 
 ## What's in here
 

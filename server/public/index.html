@@ -188,7 +188,14 @@ button {
   font-variant-numeric: tabular-nums;
   transition: transform .12s ease, border-color .12s ease;
 }
+.day { position: relative; }
 .day:hover { border-color: var(--muted); }
+/* Small mark on days with a weight entry; currentColor keeps it readable on any fill */
+.day .wmark {
+  position: absolute; top: 5px; right: 5px;
+  width: 5px; height: 5px; border-radius: 50%;
+  background: currentColor; opacity: .75;
+}
 .day.blank { background: transparent; pointer-events: none; }
 .day.future { color: var(--muted); }
 .day.today { border-color: var(--ink); }
@@ -211,6 +218,46 @@ button {
 .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .12); }
 .dot.push { background: var(--push); } .dot.pull { background: var(--pull); } .dot.leg { background: var(--leg); }
 .dot.upper { background: var(--upper); } .dot.lower { background: var(--lower); }
+.dot.wmark { width: 5px; height: 5px; background: var(--muted); box-shadow: none; }
+
+/* Weight */
+.divider { border: 0; border-top: 1px solid var(--line); margin: 4px 0 0; width: 100%; }
+.field-label { font-size: 13px; font-weight: 700; }
+.kg-wrap { position: relative; flex: 1 1 140px; min-width: 0; display: flex; }
+.kg-wrap input { padding-right: 44px; }
+.kg-wrap span {
+  position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
+  color: var(--muted); font-size: 14px; pointer-events: none;
+}
+.weight-card { display: grid; gap: 10px; }
+.weight-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.weight-head h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 24px;
+  letter-spacing: 0.02em;
+}
+.seg { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button {
+  border: 0; background: var(--soft); padding: 6px 10px; font-size: 12px; color: var(--muted);
+}
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--surface); font-weight: 700; }
+.weight-now { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.weight-now b {
+  font-family: var(--font-display); font-weight: 700; font-size: 32px; line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.weight-now small { font-size: 13px; color: var(--muted); }
+.chart { width: 100%; height: 200px; display: block; }
+.chart .grid-line { stroke: var(--line); stroke-width: 1; }
+.chart .axis-text { fill: var(--muted); font-size: 11px; font-family: var(--font-body); }
+.chart .line { fill: none; stroke: var(--pull); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.chart .pt { fill: var(--surface); stroke: var(--pull); stroke-width: 2; }
+.chart .pt.last { fill: var(--pull); }
+.chart .val-text { fill: var(--ink); font-size: 12px; font-weight: 700; font-family: var(--font-body); }
+.chart-empty { font-size: 13px; color: var(--muted); padding: 24px 0; text-align: center; }
 
 .editor { display: grid; gap: 12px; }
 .editor h3 { margin: 0; font-size: 16px; font-weight: 700; }
@@ -320,6 +367,7 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
       <span><i class="dot leg"></i>Leg</span>
       <span><i class="dot upper"></i>Upper</span>
       <span><i class="dot lower"></i>Lower</span>
+      <span><i class="dot wmark"></i>Weight logged</span>
     </div>
   </section>
 
@@ -339,7 +387,31 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
       <button class="primary" id="saveBtn" type="button">Log workout</button>
       <button class="ghost" id="removeBtn" type="button" hidden>Remove</button>
     </div>
+    <hr class="divider">
+    <label class="field-label" for="kgInput">Weight</label>
+    <form class="row" id="weightForm">
+      <div class="kg-wrap">
+        <input id="kgInput" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 72.4">
+        <span>kg</span>
+      </div>
+      <button class="primary" id="kgSaveBtn" type="submit">Save weight</button>
+      <button class="ghost" id="kgRemoveBtn" type="button" hidden>Remove</button>
+    </form>
     <div class="status" id="status"></div>
+  </section>
+
+  <section class="card weight-card" aria-label="Weight chart">
+    <div class="weight-head">
+      <h2>Weight</h2>
+      <div class="seg" id="rangeSeg">
+        <button type="button" data-days="30">1M</button>
+        <button type="button" data-days="90">3M</button>
+        <button type="button" data-days="365">1Y</button>
+        <button type="button" data-days="0">All</button>
+      </div>
+    </div>
+    <div class="weight-now" id="weightNow"></div>
+    <div id="chartBox"></div>
   </section>
 
   <button class="link" id="changeTokenBtn" type="button" hidden>Change API token</button>
@@ -350,11 +422,18 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
   const LABEL = { push: "Push", pull: "Pull", leg: "Leg", upper: "Upper", lower: "Lower" };
   const TOKEN_KEY = "gym-tracker-token";
   const CACHE_KEY = "gym-tracker-cache"; // last copy from the server, shown instantly on open
+  const WEIGHT_CACHE_KEY = "gym-tracker-weights";
+  const RANGE_KEY = "gym-tracker-weight-range";
+  const MIN_KG = 20, MAX_KG = 400;
   const REFRESH_MS = 60 * 1000;
+  const DAY_MS = 86400000;
   const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
   const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
   let workouts = {};      // { "YYYY-MM-DD": "push" | "pull" | "leg" | "upper" | "lower" }  (tombstones left out)
+  let weights = {};       // { "YYYY-MM-DD": kg }  (tombstones left out)
+  let rangeDays = Number(lsGet(RANGE_KEY) ?? 90); // 0 = all
+  if (![0, 30, 90, 365].includes(rangeDays)) rangeDays = 90;
   let token = "";
   const now = new Date();
   let viewY = now.getFullYear(), viewM = now.getMonth();
@@ -366,6 +445,7 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
     return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
   }
   function parse(k) { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d); }
+  function addDays(k, n) { const d = parse(k); return key(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n)); }
 
   function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
@@ -373,8 +453,12 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
 
   function loadCache() {
     try { workouts = JSON.parse(lsGet(CACHE_KEY) || "{}") || {}; } catch (e) { workouts = {}; }
+    try { weights = JSON.parse(lsGet(WEIGHT_CACHE_KEY) || "{}") || {}; } catch (e) { weights = {}; }
   }
-  function saveCache() { lsSet(CACHE_KEY, JSON.stringify(workouts)); }
+  function saveCache() {
+    lsSet(CACHE_KEY, JSON.stringify(workouts));
+    lsSet(WEIGHT_CACHE_KEY, JSON.stringify(weights));
+  }
 
   // ---- API ----------------------------------------------------------------
 
@@ -394,10 +478,12 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
   async function refresh() {
     if (!token) return;
     try {
-      const data = await api("/api/workouts");
-      const next = {};
-      data.workouts.forEach((w) => { if (LABEL[w.type]) next[w.day] = w.type; });
-      workouts = next;
+      const [w, kg] = await Promise.all([api("/api/workouts"), api("/api/weights")]);
+      const nextW = {}, nextKg = {};
+      w.workouts.forEach((r) => { if (LABEL[r.type]) nextW[r.day] = r.type; });
+      kg.weights.forEach((r) => { if (typeof r.kg === "number") nextKg[r.day] = r.kg; });
+      workouts = nextW;
+      weights = nextKg;
       saveCache();
       render();
       return true;
@@ -416,6 +502,17 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
     // The server returns whichever change won; use that.
     if (LABEL[data.workout.type]) workouts[day] = data.workout.type;
     else delete workouts[day];
+    saveCache();
+    return data.applied;
+  }
+
+  async function putWeight(day, kg) {
+    const data = await api("/api/weights/" + day, {
+      method: "PUT",
+      body: JSON.stringify({ kg, updatedAt: Date.now() }),
+    });
+    if (typeof data.weight.kg === "number") weights[day] = data.weight.kg;
+    else delete weights[day];
     saveCache();
     return data.applied;
   }
@@ -484,7 +581,12 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
         tag.textContent = LABEL[t];
         btn.appendChild(tag);
       }
-      btn.setAttribute("aria-label", MONTHS[viewM] + " " + d + (t ? ", " + LABEL[t] : ", rest day"));
+      if (weights[k] !== undefined) {
+        const mark = document.createElement("i");
+        mark.className = "wmark";
+        btn.appendChild(mark);
+      }
+      btn.setAttribute("aria-label", MONTHS[viewM] + " " + d + (t ? ", " + LABEL[t] : ", nothing logged") + (weights[k] !== undefined ? ", " + weights[k] + " kg" : ""));
       btn.addEventListener("click", () => { selected = k; render(); });
       grid.appendChild(btn);
     }
@@ -515,6 +617,126 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
     $("removeBtn").hidden = !cur;
     $("saveBtn").disabled = !token;
     $("removeBtn").disabled = !token;
+
+    // Weight for the selected day
+    const kg = weights[selected];
+    if (document.activeElement !== $("kgInput")) $("kgInput").value = kg !== undefined ? kg : "";
+    const latest = latestWeight();
+    $("kgInput").placeholder = latest ? String(latest[1]) : "e.g. 72.4";
+    $("kgSaveBtn").textContent = kg !== undefined ? "Update weight" : "Save weight";
+    $("kgRemoveBtn").hidden = kg === undefined;
+    $("kgSaveBtn").disabled = !token;
+    $("kgRemoveBtn").disabled = !token;
+
+    renderWeightCard();
+  }
+
+  // ---- Weight chart -------------------------------------------------------
+
+  function sortedWeights() {
+    return Object.keys(weights).sort().map((k) => [k, weights[k]]);
+  }
+  function latestWeight() {
+    const all = sortedWeights();
+    return all.length ? all[all.length - 1] : null;
+  }
+  function shortDate(k) { const d = parse(k); return MONTHS[d.getMonth()].slice(0, 3) + " " + d.getDate(); }
+  function fmtKg(v) { return v.toFixed(1); }
+
+  function renderWeightCard() {
+    for (const b of $("rangeSeg").querySelectorAll("button")) {
+      b.setAttribute("aria-pressed", String(Number(b.dataset.days) === rangeDays));
+    }
+
+    const all = sortedWeights();
+    const now = $("weightNow");
+    now.textContent = "";
+    if (all.length) {
+      const [lk, lv] = all[all.length - 1];
+      const b = document.createElement("b");
+      b.textContent = fmtKg(lv) + " kg";
+      const small = document.createElement("small");
+      // Compare with the latest entry at least 30 days older; otherwise the first entry.
+      const cutoff = addDays(lk, -30);
+      const older = all.filter(([k]) => k <= cutoff);
+      const base = older.length ? older[older.length - 1] : all[0];
+      let text = shortDate(lk);
+      if (base[0] !== lk) {
+        const diff = Math.round((lv - base[1]) * 10) / 10;
+        const arrow = diff > 0 ? "↑ " : diff < 0 ? "↓ " : "";
+        text += " · " + arrow + fmtKg(Math.abs(diff)) + " kg since " + shortDate(base[0]);
+      }
+      small.textContent = text;
+      now.append(b, small);
+    }
+
+    const box = $("chartBox");
+    box.textContent = "";
+    const today = key(new Date());
+    const start = rangeDays ? addDays(today, -rangeDays) : (all.length ? all[0][0] : today);
+    const pts = all.filter(([k]) => k >= start && k <= today);
+    if (!pts.length) {
+      const p = document.createElement("div");
+      p.className = "chart-empty";
+      p.textContent = all.length ? "No weight logged in this period." : "No weight logged yet. Pick a day above and enter your weight.";
+      box.append(p);
+      return;
+    }
+    box.append(drawChart(pts, start, today, box.clientWidth || 320));
+  }
+
+  function drawChart(pts, startKey, endKey, W) {
+    const NS = "http://www.w3.org/2000/svg";
+    const H = 200, padL = 36, padR = 44, padT = 18, padB = 24;
+    const svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("class", "chart");
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", "Weight from " + shortDate(pts[0][0]) + " to " + shortDate(pts[pts.length - 1][0]));
+    const el = (name, attrs, text) => {
+      const n = document.createElementNS(NS, name);
+      for (const a in attrs) n.setAttribute(a, attrs[a]);
+      if (text !== undefined) n.textContent = text;
+      svg.append(n);
+      return n;
+    };
+
+    // x: real dates, so gaps between entries show as gaps
+    let t0 = parse(startKey).getTime(), t1 = parse(endKey).getTime();
+    if (t1 - t0 < DAY_MS) t0 = t1 - DAY_MS;
+    const x = (k) => padL + (parse(k).getTime() - t0) / (t1 - t0) * (W - padL - padR);
+
+    // y: data range padded, at least 2 kg tall, gridlines on whole or half kg
+    const vals = pts.map((p) => p[1]);
+    let lo = Math.min(...vals), hi = Math.max(...vals);
+    const mid = (lo + hi) / 2, span = Math.max(hi - lo, 2) * 1.2;
+    lo = mid - span / 2; hi = mid + span / 2;
+    const step = span > 12 ? 5 : span > 5 ? 2 : span > 2.5 ? 1 : 0.5;
+    const y = (v) => padT + (hi - v) / (hi - lo) * (H - padT - padB);
+    for (let g = Math.ceil(lo / step) * step; g <= hi; g += step) {
+      el("line", { class: "grid-line", x1: padL, x2: W - padR, y1: y(g), y2: y(g) });
+      el("text", { class: "axis-text", x: padL - 6, y: y(g) + 4, "text-anchor": "end" }, String(Math.round(g * 10) / 10));
+    }
+
+    // 3 date labels: start, middle, end
+    [t0, (t0 + t1) / 2, t1].forEach((t, i) => {
+      const k = key(new Date(t));
+      el("text", { class: "axis-text", x: padL + (t - t0) / (t1 - t0) * (W - padL - padR), y: H - 6, "text-anchor": ["start", "middle", "end"][i] }, shortDate(k));
+    });
+
+    if (pts.length > 1) {
+      el("path", { class: "line", d: pts.map((p, i) => (i ? "L" : "M") + x(p[0]).toFixed(1) + " " + y(p[1]).toFixed(1)).join(" ") });
+    }
+    pts.forEach((p, i) => {
+      const c = el("circle", { class: "pt" + (i === pts.length - 1 ? " last" : ""), cx: x(p[0]), cy: y(p[1]), r: pts.length > 60 ? 2.5 : 4 });
+      const title = document.createElementNS(NS, "title");
+      title.textContent = shortDate(p[0]) + ": " + fmtKg(p[1]) + " kg";
+      c.append(title);
+    });
+    const last = pts[pts.length - 1];
+    // Latest value to the right of its point (the right padding leaves room for it)
+    el("text", { class: "val-text", x: x(last[0]) + 8, y: y(last[1]) + 4 }, fmtKg(last[1]));
+    return svg;
   }
 
   function recentLine(prefix, type, suffix) {
@@ -551,6 +773,43 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
     }
     render();
   }
+
+  async function changeWeight(kg) {
+    const day = selected;
+    const prev = weights[day];
+    if (kg === null) delete weights[day]; else weights[day] = kg;
+    render();
+    setStatus("Saving…");
+    try {
+      const applied = await putWeight(day, kg);
+      setStatus(applied ? (kg === null ? "Weight removed" : "Weight saved") : "Another device changed this day more recently");
+      if (kg !== null) $("kgInput").blur();
+    } catch (e) {
+      if (prev !== undefined) weights[day] = prev; else delete weights[day];
+      if (e instanceof AuthError) askForToken("That token was not accepted. Paste it again.");
+      else setStatus("Couldn't save the weight. Check your connection and try again.");
+    }
+    render();
+  }
+
+  $("weightForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const v = Number(String($("kgInput").value).replace(",", "."));
+    if (!$("kgInput").value || !Number.isFinite(v) || v < MIN_KG || v > MAX_KG) {
+      setStatus("Enter a weight between " + MIN_KG + " and " + MAX_KG + " kg.");
+      return;
+    }
+    changeWeight(Math.round(v * 10) / 10);
+  });
+  $("kgRemoveBtn").addEventListener("click", () => changeWeight(null));
+  $("rangeSeg").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    rangeDays = Number(b.dataset.days);
+    lsSet(RANGE_KEY, String(rangeDays));
+    renderWeightCard();
+  });
+  window.addEventListener("resize", () => renderWeightCard());
 
   $("saveBtn").addEventListener("click", () => change($("typeSelect").value));
   $("removeBtn").addEventListener("click", () => change(null));
