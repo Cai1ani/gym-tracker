@@ -132,7 +132,7 @@ function buildWidget(result) {
   addText(w, "Today", Font.mediumSystemFont(11), MUTED);
   w.addSpacer(2);
   if (s.todayType) addPill(w, s.todayType, "✓ " + LABEL[s.todayType], 17);
-  else addText(w, "Rest day", Font.boldSystemFont(17), TEXT);
+  else addText(w, "Not yet", Font.boldSystemFont(17), TEXT);
   w.addSpacer();
 
   addText(w, "Last session", Font.mediumSystemFont(11), MUTED);

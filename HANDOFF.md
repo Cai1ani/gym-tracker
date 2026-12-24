@@ -70,6 +70,12 @@ Swift 端：
 - Scriptable widget：點擊執行腳本，跳出記錄選單；refresh hint 15 分鐘。
 - Mac：先不做。候選方案是 Übersicht 桌面 widget（每分鐘更新、可按），加上 macOS 內建的「iPhone widget 放 Mac 桌面」。Swift App 暫時保留不動，之後可能刪掉。
 
+### 體重紀錄（新增）
+
+- 網站：在選取日期的卡片裡記錄體重（kg，一天一筆，可刪除）；有體重的日子在月曆角落有小點；新的 Weight 卡片有折線圖（1M / 3M / 1Y / All，橫軸照真實日期）。
+- 後台：`weights` 資料表（migration 0003），`GET/PUT /api/weights`，同步規則跟 workouts 一樣。
+- 小工具不顯示體重。小工具沒有記錄時改顯示 `Not yet`。
+
 ## 3. 目前進度
 
 | 部分 | 狀態 | 說明 |

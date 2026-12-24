@@ -16,7 +16,13 @@ Every request needs the header `Authorization: Bearer <API_TOKEN>`.
 | GET | `/api/workouts?since=<ms>` | — | `{ workouts: [{ day, type, updatedAt }], serverTime }`. Rows changed after `since` (all rows if left out). `type: null` means the workout was removed. |
 | PUT | `/api/workouts/2026-10-24` | `{ "type": "push" \| "pull" \| "leg" \| "upper" \| "lower" \| null, "updatedAt": <ms> }` | `{ workout, applied }`. Last write wins: an older `updatedAt` is ignored (`applied: false`) and `workout` is what's stored. `updatedAt` defaults to the server's clock. |
 
-Table: `workouts(day TEXT PRIMARY KEY, type TEXT NULL, updated_at INTEGER)`, defined by the files in `migrations/` (0001 also adds the 2026-10-24 Pull workout).
+| GET | `/api/weights?since=<ms>` | — | `{ weights: [{ day, kg, updatedAt }], serverTime }`. `kg: null` means the entry was removed. |
+| PUT | `/api/weights/2026-10-24` | `{ "kg": 72.4 \| null, "updatedAt": <ms> }` | `{ weight, applied }`. Same last-write-wins rule. `kg` must be 20–400 and is stored to 0.1 kg. |
+
+Tables (defined by the files in `migrations/`):
+
+- `workouts(day TEXT PRIMARY KEY, type TEXT NULL, updated_at INTEGER)`; 0001 also adds the 2026-10-24 Pull workout
+- `weights(day TEXT PRIMARY KEY, kg REAL NULL, updated_at INTEGER)`, at most one entry per day
 
 ## Adding a workout type
 

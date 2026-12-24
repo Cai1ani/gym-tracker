@@ -6,8 +6,10 @@
 //   GET /api/workouts?since=<ms>   rows changed after `since` (all rows if omitted),
 //                                  tombstones included as type: null
 //   PUT /api/workouts/:day         body { type: "push"|"pull"|"leg"|"upper"|"lower"|null, updatedAt?: ms }
-//                                  last-write-wins on updatedAt
+//   GET /api/weights?since=<ms>    same, tombstones included as kg: null
+//   PUT /api/weights/:day          body { kg: number|null, updatedAt?: ms }
 //
+// Both logs keep one row per day with last-write-wins on updatedAt.
 // Every /api request needs `Authorization: Bearer <API_TOKEN>`.
 
 export interface Env {
@@ -15,13 +17,51 @@ export interface Env {
   API_TOKEN: string;
 }
 
-type WorkoutType = "push" | "pull" | "leg" | "upper" | "lower";
 // Adding a type? Also add a migration that updates the CHECK on workouts.type.
 const TYPES: readonly string[] = ["push", "pull", "leg", "upper", "lower"];
+const MIN_KG = 20;
+const MAX_KG = 400;
+
+type Value = string | number | null;
+
+// One per-day log. `table` and `column` are constants, never user input, so
+// they are safe to put into SQL.
+interface Log {
+  table: string;
+  column: string;   // value column in D1
+  field: string;    // name of the value in the JSON body and responses
+  list: string;     // key of the array in GET responses
+  item: string;     // key of the row in PUT responses
+  parse(v: unknown): { ok: true; value: Value } | { ok: false };
+}
+
+const LOGS: Record<string, Log> = {
+  workouts: {
+    table: "workouts",
+    column: "type",
+    field: "type",
+    list: "workouts",
+    item: "workout",
+    parse: (v) => (v === null || (typeof v === "string" && TYPES.includes(v)) ? { ok: true, value: v } : { ok: false }),
+  },
+  weights: {
+    table: "weights",
+    column: "kg",
+    field: "kg",
+    list: "weights",
+    item: "weight",
+    parse: (v) =>
+      v === null
+        ? { ok: true, value: null }
+        : typeof v === "number" && Number.isFinite(v) && v >= MIN_KG && v <= MAX_KG
+          ? { ok: true, value: Math.round(v * 10) / 10 } // stored to 0.1 kg
+          : { ok: false },
+  },
+};
 
 interface Row {
   day: string;
-  type: WorkoutType | null;
+  value: Value;
   updated_at: number;
 }
 
@@ -38,16 +78,15 @@ export default {
     if (!(await authorized(request, env))) return json({ error: "unauthorized" }, 401);
 
     try {
-      if (url.pathname === "/api/workouts") {
+      const m = url.pathname.match(/^\/api\/(workouts|weights)(?:\/([^/]+))?$/);
+      if (!m) return json({ error: "not_found" }, 404);
+      const log = LOGS[m[1]];
+      if (m[2] === undefined) {
         if (request.method !== "GET") return methodNotAllowed("GET");
-        return await listWorkouts(url, env);
+        return await listRows(log, url, env);
       }
-      const m = url.pathname.match(/^\/api\/workouts\/([^/]+)$/);
-      if (m) {
-        if (request.method !== "PUT") return methodNotAllowed("PUT");
-        return await putWorkout(decodeURIComponent(m[1]), request, env);
-      }
-      return json({ error: "not_found" }, 404);
+      if (request.method !== "PUT") return methodNotAllowed("PUT");
+      return await putRow(log, decodeURIComponent(m[2]), request, env);
     } catch (err) {
       console.error(err);
       return json({ error: "server_error" }, 500);
@@ -55,22 +94,22 @@ export default {
   },
 } satisfies ExportedHandler<Env>;
 
-async function listWorkouts(url: URL, env: Env): Promise<Response> {
+async function listRows(log: Log, url: URL, env: Env): Promise<Response> {
   const sinceParam = url.searchParams.get("since");
   const since = sinceParam === null ? -1 : Number(sinceParam);
   if (!Number.isFinite(since)) return json({ error: "bad_since" }, 400);
 
   const serverTime = Date.now();
   const { results } = await env.DB.prepare(
-    "SELECT day, type, updated_at FROM workouts WHERE updated_at > ? ORDER BY day",
+    `SELECT day, ${log.column} AS value, updated_at FROM ${log.table} WHERE updated_at > ? ORDER BY day`,
   )
     .bind(since)
     .all<Row>();
 
-  return json({ workouts: results.map(toApi), serverTime });
+  return json({ [log.list]: results.map((r) => toApi(log, r)), serverTime });
 }
 
-async function putWorkout(day: string, request: Request, env: Env): Promise<Response> {
+async function putRow(log: Log, day: string, request: Request, env: Env): Promise<Response> {
   if (!isValidDay(day)) return json({ error: "bad_day" }, 400);
 
   let body: unknown;
@@ -79,16 +118,17 @@ async function putWorkout(day: string, request: Request, env: Env): Promise<Resp
   } catch {
     return json({ error: "bad_json" }, 400);
   }
-  if (typeof body !== "object" || body === null || !("type" in body)) {
-    return json({ error: "missing_type" }, 400);
+  if (typeof body !== "object" || body === null || !(log.field in body)) {
+    return json({ error: "missing_" + log.field }, 400);
   }
-  const { type, updatedAt } = body as { type: unknown; updatedAt?: unknown };
-  if (type !== null && !(typeof type === "string" && TYPES.includes(type))) {
-    return json({ error: "bad_type" }, 400);
-  }
+  const fields = body as Record<string, unknown>;
+  const parsed = log.parse(fields[log.field]);
+  if (!parsed.ok) return json({ error: "bad_" + log.field }, 400);
+  const value = parsed.value;
 
   const now = Date.now();
   let ts = now;
+  const updatedAt = fields.updatedAt;
   if (updatedAt !== undefined) {
     if (typeof updatedAt !== "number" || !Number.isInteger(updatedAt) || updatedAt < 0) {
       return json({ error: "bad_updated_at" }, 400);
@@ -99,23 +139,23 @@ async function putWorkout(day: string, request: Request, env: Env): Promise<Resp
 
   // Last write wins: only overwrite when the incoming change is newer.
   await env.DB.prepare(
-    `INSERT INTO workouts (day, type, updated_at) VALUES (?1, ?2, ?3)
-     ON CONFLICT(day) DO UPDATE SET type = excluded.type, updated_at = excluded.updated_at
-     WHERE excluded.updated_at > workouts.updated_at`,
+    `INSERT INTO ${log.table} (day, ${log.column}, updated_at) VALUES (?1, ?2, ?3)
+     ON CONFLICT(day) DO UPDATE SET ${log.column} = excluded.${log.column}, updated_at = excluded.updated_at
+     WHERE excluded.updated_at > ${log.table}.updated_at`,
   )
-    .bind(day, type, ts)
+    .bind(day, value, ts)
     .run();
 
-  const row = await env.DB.prepare("SELECT day, type, updated_at FROM workouts WHERE day = ?")
+  const row = await env.DB.prepare(`SELECT day, ${log.column} AS value, updated_at FROM ${log.table} WHERE day = ?`)
     .bind(day)
     .first<Row>();
 
-  // `applied: false` means a newer change was already stored; `workout` is the winner.
-  return json({ workout: toApi(row!), applied: row!.updated_at === ts && row!.type === type });
+  // `applied: false` means a newer change was already stored; the returned row is the winner.
+  return json({ [log.item]: toApi(log, row!), applied: row!.updated_at === ts && row!.value === value });
 }
 
-function toApi(r: Row) {
-  return { day: r.day, type: r.type, updatedAt: r.updated_at };
+function toApi(log: Log, r: Row) {
+  return { day: r.day, [log.field]: r.value, updatedAt: r.updated_at };
 }
 
 function isValidDay(day: string): boolean {
