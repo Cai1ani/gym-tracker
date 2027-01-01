@@ -8,7 +8,3 @@ CREATE TABLE IF NOT EXISTS workouts (
 );
 
 CREATE INDEX IF NOT EXISTS workouts_updated_at ON workouts (updated_at);
-
--- Existing workout carried over from the Claude-hosted website.
-INSERT OR IGNORE INTO workouts (day, type, updated_at)
-VALUES ('2026-10-24', 'pull', 1792843200000);

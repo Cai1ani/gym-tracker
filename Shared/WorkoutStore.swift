@@ -5,11 +5,11 @@ import WidgetKit
 enum GymConfig {
     /// Both values come from the GYM_* build settings via Info.plist.
     static var appGroup: String {
-        Bundle.main.object(forInfoDictionaryKey: "GymAppGroup") as? String ?? "group.com.czzzzzz.GymTracker"
+        Bundle.main.object(forInfoDictionaryKey: "GymAppGroup") as? String ?? "group.com.example.GymTracker"
     }
 
     static var iCloudContainer: String {
-        Bundle.main.object(forInfoDictionaryKey: "GymICloudContainer") as? String ?? "iCloud.com.czzzzzz.GymTracker"
+        Bundle.main.object(forInfoDictionaryKey: "GymICloudContainer") as? String ?? "iCloud.com.example.GymTracker"
     }
 
     static var isWidgetExtension: Bool {
@@ -73,9 +73,7 @@ enum WorkoutStore {
     // MARK: Writing
 
     /// Workouts logged on the Gym Tracker website before the app existed.
-    private static let websiteLog: [String: WorkoutType] = [
-        "2026-10-24": .pull,
-    ]
+    private static let websiteLog: [String: WorkoutType] = [:]
 
     /// Copies the website log in once, without overwriting days already logged here.
     static func importWebsiteLogOnce(in context: ModelContext) {

@@ -21,7 +21,7 @@ Every request needs the header `Authorization: Bearer <API_TOKEN>`.
 
 Tables (defined by the files in `migrations/`):
 
-- `workouts(day TEXT PRIMARY KEY, type TEXT NULL, updated_at INTEGER)`; 0001 also adds the 2026-10-24 Pull workout
+- `workouts(day TEXT PRIMARY KEY, type TEXT NULL, updated_at INTEGER)`
 - `weights(day TEXT PRIMARY KEY, kg REAL NULL, updated_at INTEGER)`, at most one entry per day
 
 ## Adding a workout type
