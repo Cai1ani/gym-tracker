@@ -272,7 +272,7 @@
 					"$(inherited)",
 				);
 				GYM_APP_GROUP = "group.$(GYM_BUNDLE_ID)";
-				GYM_BUNDLE_ID = com.czzzzzz.GymTracker;
+				GYM_BUNDLE_ID = com.example.GymTracker;
 				GYM_ICLOUD_CONTAINER = "iCloud.$(GYM_BUNDLE_ID)";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
@@ -299,7 +299,7 @@
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GYM_APP_GROUP = "group.$(GYM_BUNDLE_ID)";
-				GYM_BUNDLE_ID = com.czzzzzz.GymTracker;
+				GYM_BUNDLE_ID = com.example.GymTracker;
 				GYM_ICLOUD_CONTAINER = "iCloud.$(GYM_BUNDLE_ID)";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
